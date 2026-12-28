@@ -50,6 +50,7 @@
 
 /* USER CODE END Variables */
 osThreadId ImuTaskHandle;
+osSemaphoreId ImuDrdySemHandle;
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -100,6 +101,11 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
   /* USER CODE END RTOS_MUTEX */
+
+  /* Create the semaphores(s) */
+  /* definition and creation of ImuDrdySem */
+  osSemaphoreDef(ImuDrdySem);
+  ImuDrdySemHandle = osSemaphoreCreate(osSemaphore(ImuDrdySem), 1);
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   /* add semaphores, ... */
