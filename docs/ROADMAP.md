@@ -2,11 +2,18 @@
 
 Custom STM32F446 flight computer: FreeRTOS, LSM6DSO32 IMU (SPI), BMP388 baro (I2C), LIS3MDL mag (I2C), W25Q128 flash (SPI). Started on a breadboard to prove everything works, then moving it onto a custom PCB.
 
+---
+
 ## Phase 1 – Flight computer software (breadboard)
-- DONE – FreeRTOS + LSM6DSO32 SPI driver, accel + gyro at 100 Hz
+
+The image below shows the breadboard setup with the sensors wired in.
+![Full sensor breadboard](media/phase1/Sensors-on-breadboard-wired.jpg)
+
+### Stage 1 – FreeRTOS + LSM6DSO32 SPI driver – DONE
+Accel + gyro at 100 Hz.
 
 **Debug story – SPI only worked with the logic analyser plugged in:**
-Before switching to jumper wires only, PiicoDev cables were used to communicated with sensors via SPI.
+Before switching to jumper wires only, PiicoDev cables were used to communicate with sensors via SPI.
 Therefore only the black wire (GND) of the PiicoDev goes into the Nucleo board's GND, every other
 sensor was using the same GND via the IMU GND port, which is apparently bad, but I was not aware then.
 Without the logic analyser plugged in, the IMU either wasn't found (WHO_AM_I = 0x00) or returned garbage (every byte 0xEF).
@@ -21,7 +28,8 @@ Failure: sensor not found / garbage data:
 Clean read with analyser plugged in
 ![Clean read with analyser plugged in](media/phase1/UART-read-successfully.jpg)
 
-- DONE – Data-ready interrupt (INT1 → EXTI → semaphore)
+### Stage 2 – Data-ready interrupt – DONE
+INT1 → EXTI → semaphore.
 
 **How the IMU tells the STM32 "new data":**
 At first the task just read the IMU on a timer. The problem is the IMU has its own little
@@ -32,7 +40,8 @@ interrupt on the STM32, the interrupt releases a semaphore, the task wakes up, r
 then goes back to sleep. The sensor sets the pace now, and the CPU does nothing while waiting.
 Measured rate: 101 Hz.
 
-- DONE – Roll / pitch (gyro + accel complementary filter)
+### Stage 3 – Roll / pitch – DONE
+Gyro + accel complementary filter.
 
 **Turning raw numbers into actual angles:**
 First thing I noticed: sitting still on the desk, the gyro read about -0.57, -0.32 and +0.14 °/s
@@ -63,40 +72,50 @@ Two things I found while tilting it around:
 - The sample rate jumped to 150–200 Hz while I was moving the board, which means extra fake
   interrupts. Most likely a loose jumper on INT1. Soldered traces on the PCB should fix that.
 
-- NOT DONE – BMP388 altitude
-- NOT DONE – LIS3MDL heading
-- NOT DONE – W25Q128 flash logging
+### Stage 4 – BMP388 altitude – NOT DONE
+### Stage 5 – LIS3MDL heading – NOT DONE
+### Stage 6 – W25Q128 flash logging – NOT DONE
 
-The image below shows the breadboard setup with the sensors wired in.
-![Full sensor breadboard](media/phase1/Sensors-on-breadboard-wired.jpg)
-
-
+---
 
 ## Phase 2 – RC link (2× ESP32-C3, ESP-NOW → CRSF over UART)
 Because of having a tight budget as a student, I decided to use two ESP32-C3 SuperMini since I already have them.
 Those two will communicate with each other, replacing the RC transmitter and receiver since it costs a fortune (for me).
-- NOT DONE – Ground transmitter (joysticks + arm switch)
-- NOT DONE – Drone receiver → CRSF → STM32
-- NOT DONE – CRSF decoder + failsafe
-- NOT DONE – Telemetry back to the laptop
+
+### Stage 1 – Ground transmitter (joysticks + arm switch) – NOT DONE
+### Stage 2 – Drone receiver → CRSF → STM32 – NOT DONE
+### Stage 3 – CRSF decoder + failsafe – NOT DONE
+### Stage 4 – Telemetry back to the laptop – NOT DONE
+
+---
 
 ## Phase 3 – PCB v1 (4-layer, drone-ready)
-- NOT DONE – Schematic
-- NOT DONE – Layout
-- NOT DONE – Order
-- NOT DONE – Bring-up
+
+### Stage 1 – Schematic – NOT DONE
+### Stage 2 – Layout – NOT DONE
+### Stage 3 – Order – NOT DONE
+### Stage 4 – Bring-up – NOT DONE
+
+---
 
 ## Phase 4 – Motor control (1 ESC + 1 motor, props off)
-- NOT DONE – PWM / DShot output + arming
-- NOT DONE – Powered from a LiPo through the buck converter
-- NOT DONE – Battery voltage sensing
+
+### Stage 1 – PWM / DShot output + arming – NOT DONE
+### Stage 2 – Powered from a LiPo through the buck converter – NOT DONE
+### Stage 3 – Battery voltage sensing – NOT DONE
+
+---
 
 ## Phase 5 – Flight software
-- NOT DONE – PID loops + motor mixer
-- NOT DONE – Safety: arm switch, failsafe, crash cut-off
-- NOT DONE – Hand-tilt tests (props off)
+
+### Stage 1 – PID loops + motor mixer – NOT DONE
+### Stage 2 – Safety: arm switch, failsafe, crash cut-off – NOT DONE
+### Stage 3 – Hand-tilt tests (props off) – NOT DONE
+
+---
 
 ## Phase 6 – The drone
-- NOT DONE – Frame, 4-in-1 ESC, 4 motors
-- NOT DONE – Props off → tethered → first hover
-- NOT DONE – PID tuning
+
+### Stage 1 – Frame, 4-in-1 ESC, 4 motors – NOT DONE
+### Stage 2 – Props off → tethered → first hover – NOT DONE
+### Stage 3 – PID tuning – NOT DONE
