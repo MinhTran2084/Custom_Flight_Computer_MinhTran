@@ -3,13 +3,15 @@
 #include "spi.h"
 #include <string.h>
 
-#define REG_WHO_AM_I    0x0F
-#define REG_CTRL1_XL    0x10
-#define REG_CTRL2_G     0x11
-#define REG_CTRL3_C     0x12
-#define REG_OUTX_L_G    0x22      // gyro X low; gyro then accel follow, 12 bytes total
-#define WHO_AM_I_VALUE  0x6C
-#define SPI_READ        0x80
+#define REG_COUNTER_BDR1  0x0B      // bit 7 = dataready_pulsed
+#define REG_INT1_CTRL     0x0D      // what drives the INT1 pin
+#define REG_WHO_AM_I      0x0F
+#define REG_CTRL1_XL      0x10
+#define REG_CTRL2_G       0x11
+#define REG_CTRL3_C       0x12
+#define REG_OUTX_L_G      0x22      // gyro X low; gyro then accel follow, 12 bytes total
+#define WHO_AM_I_VALUE    0x6C
+#define SPI_READ          0x80
 
 #define CS_LOW()   HAL_GPIO_WritePin(LSM_CS_GPIO_Port, LSM_CS_Pin, GPIO_PIN_RESET)
 #define CS_HIGH()  HAL_GPIO_WritePin(LSM_CS_GPIO_Port, LSM_CS_Pin, GPIO_PIN_SET)
@@ -34,10 +36,15 @@ static void write_reg(uint8_t reg, uint8_t value)
     CS_HIGH();
 }
 
-static void read_burst(uint8_t reg, uint8_t *buf, uint8_t len)   // len up to 12
+static void read_burst(uint8_t reg, uint8_t *buf, uint8_t len)
 {
     uint8_t tx[13] = { 0 };
     uint8_t rx[13];
+
+    if (len > 12)
+    {
+        len = 12;                       // buffer is 13 bytes: 1 command + 12 data
+    }
 
     tx[0] = reg | SPI_READ;
     CS_LOW();
@@ -63,8 +70,10 @@ uint8_t lsm6dso32_init(void)
     write_reg(REG_CTRL3_C, 0x01);       // software reset: back to known defaults
     HAL_Delay(10);
     write_reg(REG_CTRL3_C, 0x44);       // BDU + IF_INC
+    write_reg(REG_COUNTER_BDR1, 0x80);  // data-ready as 75 us pulses (can't get stuck high)
     write_reg(REG_CTRL1_XL, 0x40);      // accel: 104 Hz, ±4 g
     write_reg(REG_CTRL2_G, 0x40);       // gyro:  104 Hz, ±250 dps
+    write_reg(REG_INT1_CTRL, 0x02);     // INT1_DRDY_G: pulse INT1 on every new gyro sample
     return 1;
 }
 
