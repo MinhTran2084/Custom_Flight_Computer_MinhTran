@@ -69,8 +69,9 @@ Two things I found while tilting it around:
 - Tilting it close to 90° (standing it on its edge) makes the other angle go crazy. That's a
   known limit of storing orientation as roll/pitch angles (gimbal lock). A drone never leans
   that far, and it gets fixed later when I switch to quaternions (Mahony filter).
-- The sample rate jumped to 150–200 Hz while I was moving the board, which means extra fake
-  interrupts. Most likely a loose jumper on INT1. Soldered traces on the PCB should fix that.
+- The sample rate sometimes jumped to 150–200 Hz, this issue was identified to be due to a loose
+GND connection, after tightening it, it works flawlessly again. This solidifies the importance of
+having a GND plane on the PCB since every connection depends on it.
 
 ### Stage 4 – BMP388 altitude – NOT DONE
 ### Stage 5 – LIS3MDL heading – NOT DONE

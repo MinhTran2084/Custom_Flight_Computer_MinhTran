@@ -28,6 +28,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "lsm6dso32.h"
+#include "bmp388.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -45,7 +46,10 @@
 #define ALPHA               0.98f      /* 98% gyro, 2% accel */
 #define GYRO_DPS_PER_COUNT  0.00875f   /* 8.75 mdps per count */
 #define RAD_TO_DEG          57.29578f
-/* USER CODE END PD */
+#define BARO_PERIOD         40     /* ms, matches the sensor's 25 Hz */
+#define BARO_CAL_SKIP       30     /* readings to throw away while the IIR filter settles */
+#define BARO_CAL_SAMPLES    25     /* readings to average for ground level (~1 s) */
+#define BARO_PRINT_EVERY    5      /* print every 5th reading (5 times a second) */
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -58,6 +62,7 @@
 
 /* USER CODE END Variables */
 osThreadId ImuTaskHandle;
+osThreadId BaroTaskHandle;
 osSemaphoreId ImuDrdySemHandle;
 
 /* Private function prototypes -----------------------------------------------*/
@@ -66,6 +71,7 @@ static void print_deg(float x);
 /* USER CODE END FunctionPrototypes */
 
 void StartImuTask(void const * argument);
+void StartBaroTask(void const * argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -132,6 +138,10 @@ void MX_FREERTOS_Init(void) {
   osThreadDef(ImuTask, StartImuTask, osPriorityAboveNormal, 0, 512);
   ImuTaskHandle = osThreadCreate(osThread(ImuTask), NULL);
 
+  /* definition and creation of BaroTask */
+  osThreadDef(BaroTask, StartBaroTask, osPriorityNormal, 0, 512);
+  BaroTaskHandle = osThreadCreate(osThread(BaroTask), NULL);
+
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
   /* USER CODE END RTOS_THREADS */
@@ -154,7 +164,7 @@ void StartImuTask(void const * argument)
   uint32_t last_rate;
 
   int32_t sum_gx = 0, sum_gy = 0, sum_gz = 0;
-  int16_t bias_gx, bias_gy, bias_gz;
+  float bias_gx, bias_gy, bias_gz;
   uint16_t n = 0;
   
   float roll_acc, pitch_acc;      /* angle from accel only */
@@ -190,14 +200,14 @@ void StartImuTask(void const * argument)
     sum_gy += d.gy;
     sum_gz += d.gz;
   }
-  bias_gx = sum_gx / CAL_SAMPLES;
-  bias_gy = sum_gy / CAL_SAMPLES;
-  bias_gz = sum_gz / CAL_SAMPLES;
+  bias_gx = (float)sum_gx / CAL_SAMPLES;
+  bias_gy = (float)sum_gy / CAL_SAMPLES;
+  bias_gz = (float)sum_gz / CAL_SAMPLES;
 
   printf("Gyro bias: %ld %ld %ld mdps\r\n",
-         (int32_t)bias_gx * 875 / 100,
-         (int32_t)bias_gy * 875 / 100,
-         (int32_t)bias_gz * 875 / 100);
+         (int32_t)(bias_gx * 8.75f),
+         (int32_t)(bias_gy * 8.75f),
+         (int32_t)(bias_gz * 8.75f));
 
   
   /* turn on the cycle counter (for dt) */
@@ -268,6 +278,75 @@ void StartImuTask(void const * argument)
   /* USER CODE END StartImuTask */
 }
 
+/* USER CODE BEGIN Header_StartBaroTask */
+/**
+* @brief Function implementing the BaroTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartBaroTask */
+void StartBaroTask(void const * argument)
+{
+  /* USER CODE BEGIN StartBaroTask */
+  float p, t;
+  float p0 = 0.0f;                 /* ground-level pressure */
+  float alt;
+  uint8_t n = 0;
+  uint8_t count = 0;
+  uint32_t wake;
+  uint8_t r;
+
+  r = bmp388_init();
+  if (r == 0)
+  {
+    printf("BMP388 not found\r\n");
+    for (;;) osDelay(1000);
+  }
+  if (r == 2)
+  {
+    printf("BMP388 config error\r\n");
+    for (;;) osDelay(1000);
+  }
+  printf("BMP388 OK\r\n");
+
+  /* ---------- Tare: average the pressure = 0 m ---------- */
+  wake = osKernelSysTick();
+  while (n < BARO_CAL_SKIP + BARO_CAL_SAMPLES)
+  {
+    osDelayUntil(&wake, BARO_PERIOD);
+    if (!bmp388_read(&p, &t)) continue;
+    n++;
+    if (n <= BARO_CAL_SKIP) continue;
+    p0 += p;
+  }
+  p0 /= BARO_CAL_SAMPLES;
+  printf("Ground pressure: %ld Pa\r\n", (int32_t)p0);
+
+  /* ---------- Normal loop ---------- */
+  for (;;)
+  {
+    osDelayUntil(&wake, BARO_PERIOD);
+
+    if (!bmp388_read(&p, &t))
+    {
+      printf("BMP388 read failed\r\n");
+      continue;
+    }
+
+    /* standard atmosphere formula: height above where it booted */
+    alt = 44330.0f * (1.0f - powf(p / p0, 0.1903f));
+
+    if (++count >= BARO_PRINT_EVERY)
+    {
+      count = 0;
+      printf("Baro  P %ld Pa   T", (int32_t)p);
+      print_deg(t);
+      printf(" C   Alt %ld cm\r\n", (int32_t)(alt * 100.0f));
+    }
+  }
+  /* USER CODE END StartBaroTask */
+}
+
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
@@ -282,8 +361,14 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 static void print_deg(float x)
 {
   int32_t t = (int32_t)(x * 10.0f);
-  char sign = ' ';
-  if (t < 0) { sign = '-'; t = -t; }
-  printf(" %c%3ld.%ld", sign, t / 10, t % 10);
+  if (t < 0)
+  {
+    t = -t;
+    printf(" %4s%ld.%ld", "-", t / 10, t % 10);
+  }
+  else
+  {
+    printf(" %4s%ld.%ld", "", t / 10, t % 10);
+  }
 }
 /* USER CODE END Application */
