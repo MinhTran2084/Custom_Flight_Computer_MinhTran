@@ -1,6 +1,6 @@
 # Flight Computer (and hopefully DIY drone later on) – Build Log & Roadmap
 
-Custom STM32F446 flight computer: FreeRTOS, LSM6DSO32 IMU (SPI), BMP388 baro (I2C), LIS3MDL mag (I2C), W25Q128 flash (SPI). Started on a breadboard to prove everything works, then moving it onto a custom PCB.
+Custom STM32F446 flight computer: FreeRTOS, LSM6DSO32 IMU (SPI), BMP388 baro (I2C), W25Q128 flash (SPI). Started on a breadboard to prove everything works, then moving it onto a custom PCB.
 
 ---
 
@@ -74,8 +74,7 @@ GND connection, after tightening it, it works flawlessly again. This solidifies 
 having a GND plane on the PCB since every connection depends on it.
 
 ### Stage 4 – BMP388 altitude – NOT DONE
-### Stage 5 – LIS3MDL heading – NOT DONE
-### Stage 6 – W25Q128 flash logging – NOT DONE
+### Stage 5 – W25Q128 flash logging – NOT DONE
 
 ---
 
