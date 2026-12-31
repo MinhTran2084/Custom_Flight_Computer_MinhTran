@@ -47,7 +47,7 @@ Then the angle itself. The accelerometer knows which way gravity points, so it c
 Angles from the accel (roll φ, pitch θ):
 
 ```math
-\phi_{acc} = \operatorname{atan2}(a_y,\ a_z), \qquad \theta_{acc} = \operatorname{atan2}\left(-a_x,\ \sqrt{a_y^2 + a_z^2}\right)
+\phi_{acc} = \mathrm{atan2}(a_y,\ a_z), \qquad \theta_{acc} = \mathrm{atan2}\left(-a_x,\ \sqrt{a_y^2 + a_z^2}\right)
 ```
 
 Complementary filter, every sample (Δt measured with the cycle counter, about 9.9 ms):
@@ -125,7 +125,7 @@ q \leftarrow q + \tfrac{1}{2}\, q \otimes \begin{bmatrix} 0 \\ \omega' \end{bmat
 Back to roll and pitch for output:
 
 ```math
-\phi = \operatorname{atan2}\big(2(q_0q_1 + q_2q_3),\ 1 - 2(q_1^2 + q_2^2)\big), \qquad \theta = \arcsin\big(2(q_0q_2 - q_3q_1)\big)
+\phi = \mathrm{atan2}\big(2(q_0q_1 + q_2q_3),\ 1 - 2(q_1^2 + q_2^2)\big), \qquad \theta = \arcsin\big(2(q_0q_2 - q_3q_1)\big)
 ```
 
 On the desk it gives the same steady 0.5° / 0.9° as before, the learned bias settles at a few mdps, and the gyro-only angle still wanders off next to it.
