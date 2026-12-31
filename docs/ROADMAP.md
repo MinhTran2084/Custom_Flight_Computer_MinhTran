@@ -187,7 +187,20 @@ Armed and sitting still indoors is harder: the fused height slowly wanders by up
 
 ![Fused height vs baro height](media/phase1/baro-fusion.jpg)
 
-### Stage 7 – W25Q128 flash logging – NOT DONE
+### Stage 7 – W25Q128 flash logging (blackbox) – DONE
+Records flight data into the 16 MB flash so it can be read back after a flight.
+
+The flash sits on the same SPI bus as the IMU, so first I made the IMU SPI-only (turned off its I2C and I3C interfaces, the same thing INAV's driver does), otherwise flash traffic on the shared wires could be mistaken for I2C messages. Then a quick driver test: the JEDEC ID read back as EF4018 (Winbond, 128 Mbit), and erasing, writing and reading back a full page gave 0 bad bytes.
+
+Since the IMU and the flash now share SPI1, they take turns using a mutex. The logger only holds the bus while actually sending bytes (well under a millisecond), and waits for the slow erase/program steps with the bus released, so the IMU still runs at 100 Hz while recording.
+
+How it works: while ARMED, the IMU task hands a 32-byte record to a queue every 2nd sample (50 Hz): time, roll, pitch, fused height, climb speed, baro height, and the raw accel and gyro. A low-priority logger task packs them into 256-byte pages and writes them to the flash, erasing each 4 KB sector just before it enters it. That's about 1.6 KB/s, so the 16 MB fits roughly 2.9 hours. At boot it scans the flash to find where the last log ended and continues from there, so logs survive power-off.
+
+Reading it back is done over the serial terminal: d dumps the whole log as CSV (paste straight into Excel), e erases it, and l turns the live printout on/off. Tested on the bench: records every 20 ms, 0 lost records, and the log is still there after unplugging the board.
+
+Phase 1 is basically done. Last thing is an outdoor test on a power bank to get a proper plot of fused vs baro height.
+
+![Blackbox CSV dump](media/phase1/blackbox-dump.jpg)
 
 ---
 

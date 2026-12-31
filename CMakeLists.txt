@@ -48,6 +48,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/lsm6dso32.c
     Core/Src/bmp388.c
     Core/Src/mahony.c
+    Core/Src/w25q128.c
 )
 
 # Add include paths

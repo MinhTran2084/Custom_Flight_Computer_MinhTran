@@ -9,6 +9,8 @@
 #define REG_CTRL1_XL      0x10
 #define REG_CTRL2_G       0x11
 #define REG_CTRL3_C       0x12
+#define REG_CTRL4_C       0x13      // bit 2 = I2C_disable
+#define REG_CTRL9_XL      0x18      // bit 1 = I3C_disable (other bits have defaults, so read-modify-write)
 #define REG_OUTX_L_G      0x22      // gyro X low; gyro then accel follow, 12 bytes total
 #define WHO_AM_I_VALUE    0x6C
 #define SPI_READ          0x80
@@ -70,6 +72,8 @@ uint8_t lsm6dso32_init(void)
     write_reg(REG_CTRL3_C, 0x01);       // software reset: back to known defaults
     HAL_Delay(10);
     write_reg(REG_CTRL3_C, 0x44);       // BDU + IF_INC
+    write_reg(REG_CTRL4_C, 0x04);                                   // I2C off: SPI only
+    write_reg(REG_CTRL9_XL, read_reg(REG_CTRL9_XL) | 0x02);     // I3C off
     write_reg(REG_COUNTER_BDR1, 0x80);  // data-ready as 75 us pulses (can't get stuck high)
     write_reg(REG_CTRL1_XL, 0x40);      // accel: 104 Hz, ±4 g
     write_reg(REG_CTRL2_G, 0x40);       // gyro:  104 Hz, ±250 dps
