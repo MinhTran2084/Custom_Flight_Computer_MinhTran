@@ -73,6 +73,9 @@ Height from pressure (standard atmosphere formula), where p₀ is the pressure a
 h = 44330 \left(1 - \left(\frac{p}{p_0}\right)^{0.1903}\right)
 ```
 
+Barometer drifts despite the sensor staying still for a while:
+![Failure: sensor not found / garbage data](media/phase1/baro-drift.jpg)
+
 ### Stage 5 – Mahony filter (quaternions) – DONE
 Replaces the 98/2 complementary filter.
 
@@ -132,7 +135,58 @@ On the desk it gives the same steady 0.5° / 0.9° as before, the learned bias s
 
 ![Mahony staying steady while gyro-only drifts](media/phase1/mahony-vs-gyro.jpg)
 
-### Stage 6 – Baro + accel fusion – NOT DONE
+### Stage 6 – Baro + accel fusion – DONE
+Accelerometer + barometer fused into height and climb speed.
+
+**Why fuse them:**
+The barometer on its own is noisy and lags behind (the IIR filter smooths it but delays it). The accelerometer reacts instantly to moving up or down, but to get height from it you have to add it up twice (acceleration → speed → height), so any tiny error grows really fast. So it's the same idea as Mahony, one level up: the accel predicts, the baro corrects.
+
+The trick is that the accelerometer measures along the board's axes, not the world's. If the board is tilted 30° while hovering, gravity splits between Z and X, and if you naively used Z as "vertical" it would think it's falling at 1.3 m/s². So I use Mahony's "up" direction (the same v from Stage 5) to pull out only the part of the acceleration that points straight up, then subtract gravity.
+
+Another small thing: at rest my accel reads about 1.02 g, not exactly 1.00 (a small scale error). Subtracting 1.00 would leave a fake 0.02 g push upwards that blows up when integrated twice, so during the boot tare it also measures what "1 g" really reads on this chip (g_ref). Whatever tiny offset is still left, the filter learns it over time (b), the same way Mahony's I part learns the gyro bias.
+
+Then there's the drift problem from Stage 4: the air pressure itself changes. So there are two modes, switched with the blue button for now (later it'll be the arm switch on the transmitter):
+- ground: "0 m" keeps slowly following the air, so the weather/room drift never builds up
+- ARMED: "0 m" is frozen at that moment, and from then on it measures height above the take-off spot
+
+Every new baro sample (25 Hz), on the ground the reference follows the air (β = 0.01, about 4 s), and the baro height is:
+
+```math
+p_0 \leftarrow p_0 + \beta\,(p - p_0) \quad \text{(ground only)}, \qquad h_b = 44330 \left(1 - \left(\frac{p}{p_0}\right)^{0.1903}\right)
+```
+
+Every IMU sample (100 Hz), with u the "up" direction from Mahony (Stage 5), a the accel reading in g, h the fused height, w the climb speed and b the learned accel offset:
+
+Vertical acceleration (only the part along "up", minus what gravity reads at rest):
+
+```math
+a_{up} = \left(u \cdot a - g_{ref}\right) g = \left(u_x a_x + u_y a_y + u_z a_z - g_{ref}\right) g
+```
+
+Correct with the baro, whenever a new baro height arrives (Δt_b = 0.04 s):
+
+```math
+\varepsilon = h_b - h, \qquad h \leftarrow h + K_1\,\varepsilon\,\Delta t_b, \qquad w \leftarrow w + K_2\,\varepsilon\,\Delta t_b, \qquad b \leftarrow b - K_3\,\varepsilon\,\Delta t_b
+```
+
+Predict with the accel:
+
+```math
+w \leftarrow w + (a_{up} - b)\,\Delta t, \qquad h \leftarrow h + w\,\Delta t
+```
+
+The three gains come from one tuning knob, τ = 1.5 s (how long the accel is trusted before the baro pulls it back):
+
+```math
+K_1 = \frac{3}{\tau}, \qquad K_2 = \frac{3}{\tau^2}, \qquad K_3 = \frac{1}{\tau^3}
+```
+
+**Results:**
+On the ground it stays within about ±5 cm for 15+ minutes, because the reference keeps following the air. The quick lift test works: arm it, lift the board about 1 m, and the fused height jumps straight away with a sensible climb speed, while the baro-only height lags half a second behind, then both come back to about 0 when I put it down.
+Armed and sitting still indoors is harder: the fused height slowly wanders by up to about 0.5–1.5 m. The fused and baro heights agree almost exactly the whole time and roll/pitch don't move, so it's not the filter. The room's pressure was swinging by 15–20 Pa within a couple of minutes, most likely the AC cycling. Nothing on the drone can tell "the air changed" from "I moved", so outdoors with re-arming before each flight it should only drift tens of cm per flight. Indoor drones get around this with a downward laser rangefinder instead of the baro.
+
+![Fused height vs baro height](media/phase1/baro-fusion.jpg)
+
 ### Stage 7 – W25Q128 flash logging – NOT DONE
 
 ---

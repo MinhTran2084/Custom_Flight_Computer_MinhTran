@@ -18,4 +18,7 @@ void mahony_update(mahony_t *m, float gx, float gy, float gz,
 /* quaternion -> roll and pitch in degrees */
 void mahony_get_angles(const mahony_t *m, float *roll_deg, float *pitch_deg);
 
+/* the "up" direction in board axes (the v vector), unit length */
+void mahony_get_up(const mahony_t *m, float *ux, float *uy, float *uz);
+
 #endif

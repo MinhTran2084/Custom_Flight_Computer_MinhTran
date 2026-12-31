@@ -81,3 +81,10 @@ void mahony_get_angles(const mahony_t *m, float *roll_deg, float *pitch_deg)
     if (s < -1.0f) s = -1.0f;
     *pitch_deg = asinf(s) * RAD_TO_DEG_F;
 }
+
+void mahony_get_up(const mahony_t *m, float *ux, float *uy, float *uz)
+{
+    *ux = 2.0f * (m->q1 * m->q3 - m->q0 * m->q2);
+    *uy = 2.0f * (m->q0 * m->q1 + m->q2 * m->q3);
+    *uz = m->q0 * m->q0 - m->q1 * m->q1 - m->q2 * m->q2 + m->q3 * m->q3;
+}

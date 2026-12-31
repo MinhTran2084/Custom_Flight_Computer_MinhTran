@@ -7,6 +7,7 @@
 
 #define REG_CHIP_ID     0x00
 #define REG_ERR         0x02          /* bit 2 = conf_err */
+#define REG_STATUS      0x03          /* bit 5 = drdy_press, cleared when the data is read */
 #define REG_DATA        0x04          /* press xlsb, lsb, msb, temp xlsb, lsb, msb: 6 bytes */
 #define REG_PWR_CTRL    0x1B
 #define REG_OSR         0x1C
@@ -148,4 +149,15 @@ uint8_t bmp388_read(float *pressure_pa, float *temp_c)
     *temp_c      = compensate_temperature(raw_t);   /* first: sets t_lin */
     *pressure_pa = compensate_pressure(raw_p);
     return 1;
+}
+
+uint8_t bmp388_data_ready(void)
+{
+    uint8_t s = 0;
+
+    if (!read_regs(REG_STATUS, &s, 1))
+    {
+        return 0;
+    }
+    return (s & 0x20) != 0;
 }
