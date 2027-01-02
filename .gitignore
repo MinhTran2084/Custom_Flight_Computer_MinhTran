@@ -1,10 +1,30 @@
-build
-mx.scratch
-!.settings
+# ===== Firmware =====
+# Build output
+Firmware/build/
+Firmware/Debug/
+Firmware/Release/
+
+# CubeMX scratch files
+Firmware/mx.scratch
+
+# Keep the CubeIDE project settings
+!Firmware/.settings
 
 # clangd / editor caches
 .cache/
+
+# ===== Altium =====
+Altium/**/History/
+Altium/**/__Previews/
+Altium/**/Project Logs for */
+Altium/**/Project Outputs for */
+Altium/**/*.PrjPcbStructure
+Altium/**/*.SchDocPreview
+Altium/**/*.PcbDocPreview
+
+# ===== Everywhere =====
 *.log
+*.LOG
 
 # OS junk
 Thumbs.db
